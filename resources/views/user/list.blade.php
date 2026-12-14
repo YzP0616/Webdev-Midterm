@@ -2,6 +2,8 @@
 
 @section('content')
 
+<div class="container">
+ 
     <table class="table">
     <thead>
         <tr>
@@ -34,6 +36,7 @@
 </tbody>
 
     </table>
+</div>
 
 @endsection
 

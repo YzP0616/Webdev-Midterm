@@ -12,7 +12,7 @@
 
     @include('common.header')
 
-    <div class="my-3">
+    <div class="container" my-3>
         @yield('content')
     </div>
 

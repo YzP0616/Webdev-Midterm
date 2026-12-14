@@ -3,6 +3,7 @@
 use App\Http\Controllers\CreateController;
 use App\Http\Controllers\ComputeController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\BlogUserController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -40,6 +41,12 @@ Route::get('/try', [UserController::class, 'addUsers']);
 Route::post('/users/add', [UserController::class, 'addUser'])->name('add');
 Route::get('/users/all', [UserController::class, 'getAllUsers'])->name('user.list');
 Route::get('/users', [UserController::class, 'index']);
+
+Route::get('/blogusers', [BlogUserController::class, 'blogindex'])->name('blogusers');
+Route::post('/blogusers', [BlogUserController::class, 'addBlogUser'])->name('blogusers.add');
+Route::get('/blogs/create', [BlogUserController::class, 'createBlog'])->name('blogs.create');
+Route::post('/blogs', [BlogUserController::class, 'storeBlog'])->name('blogs.store');
+Route::get('/myblog', [BlogUserController::class, 'getAllBlogs'])->name('bloguser.list');
 
 Route::fallback([CreateController::class, 'fallback']);
 

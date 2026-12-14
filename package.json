@@ -9,7 +9,7 @@
     "devDependencies": {
         "@popperjs/core": "^2.11.6",
         "@tailwindcss/vite": "^4.0.0",
-        "bootstrap": "^5.2.3",
+        "bootstrap": "^5.3.9",
         "concurrently": "^10.0.3",
         "laravel-vite-plugin": "^3.1",
         "sass": "^1.56.1",
@@ -20,7 +20,7 @@
         "@laravel/multiplex": "^0.4.1"
     },
     "dependencies": {
-        "bootstrap": "^5.3.8",
+        "axios": "^1.22.0",
         "bootstrap-icons": "^1.13.2"
     }
 }
