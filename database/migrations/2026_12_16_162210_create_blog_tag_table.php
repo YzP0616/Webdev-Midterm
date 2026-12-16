@@ -12,8 +12,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::create('blog_tag', function (Blueprint $table) {
-            $table->unasignedBigInteger('blog_id');
-            $table->unasignedBigInteger('tag_id');
+            $table->unsignedBigInteger('blog_id');
+            $table->unsignedBigInteger('tag_id');
             $table->id();
             $table->timestamps();
         });

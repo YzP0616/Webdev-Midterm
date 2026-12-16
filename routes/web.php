@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\BlogController;
 use App\Http\Controllers\CreateController;
 use App\Http\Controllers\ComputeController;
 use App\Http\Controllers\UserController;
@@ -44,9 +45,17 @@ Route::get('/users', [UserController::class, 'index']);
 
 Route::get('/blogusers', [BlogUserController::class, 'blogindex'])->name('blogusers');
 Route::post('/blogusers', [BlogUserController::class, 'addBlogUser'])->name('blogusers.add');
-Route::get('/blogs/create', [BlogUserController::class, 'createBlog'])->name('blogs.create');
-Route::post('/blogs', [BlogUserController::class, 'storeBlog'])->name('blogs.store');
+
+//Route::get('/blogs/create', [BlogUserController::class, 'createBlog'])->name('blogs.create');
+//Route::post('/blogs', [BlogUserController::class, 'storeBlog'])->name('blogs.store');
+
 Route::get('/myblog', [BlogUserController::class, 'getAllBlogs'])->name('bloguser.list');
+
+
+Route::get('/blogs', [BlogController::class, 'index'])->name('blogs.index');
+Route::get('/blogs/create', [BlogController::class, 'create'])->name('blogs.create');
+
+Route::post('/blogs', [BlogController::class, 'store'])->name('blogs.store');
 
 Route::fallback([CreateController::class, 'fallback']);
 

@@ -13,8 +13,8 @@ return new class extends Migration
     {
         Schema::create('blogs', function (Blueprint $table) {
             $table->id('idblogs');
-            $table->unasignedBigInteger('author_id');
-            $table->unasignedBigInteger('category_id')->nullable();
+            $table->unsignedBigInteger('author_id');
+            $table->unsignedBigInteger('category_id')->nullable();
             $table->string('title');
             $table->string('description');
             $table->longText('body');
