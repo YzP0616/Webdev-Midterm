@@ -38,9 +38,17 @@ Route::post('/calculate', [ComputeController::class, 'compute'])
 
 Route::get('/try', [UserController::class, 'addUsers']);
 
-Route::post('/users/add', [UserController::class, 'addUser'])->name('add');
-Route::get('/users/all', [UserController::class, 'getAllUsers'])->name('user.list');
-Route::get('/users', [UserController::class, 'index']);
+
+Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
+Route::post('/users/create', [UserController::class, 'addUser'])->name('add');
+Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edit');
+Route::put('/users/{id}/edit', [UserController::class, 'updateUser'])->name('users.update');
+// Route::get('/users/all', [UserController::class, 'getAllUsers'])->name('user.list');
+Route::get('/users', [UserController::class, 'index'])->name('user.list');
+Route::delete('/users/{id}/delete', [UserController::class, 'deleteUser'])->name('users.delete');
+
+
+
 
 Route::get('/blogusers', [BlogUserController::class, 'blogindex'])->name('blogusers');
 Route::post('/blogusers', [BlogUserController::class, 'addBlogUser'])->name('blogusers.add');

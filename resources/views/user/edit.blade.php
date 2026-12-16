@@ -1,84 +1,76 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-@vite(['resources/sass/app.scss', 'resources/js/app.js'])
-<!--@import(['/resources/css/custom.css'])-->
+@extends('common.main')
 
-    <link rel="stylesheets" href = "{(asset('resources/css/custom.css'))}"/>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <style>
-      #emailInput{
-        font-size: 20px;
-        color: gold;
-      }
-      
-      .input-email {
-        color: green;
+@section('content')
+    <form class="container" method="POST" action="{{ route('users.update', $user->id) }}">
+        @csrf
+        @method('PUT')
+        <h2>Edit User</h2>
 
-      }
-
-      h1{
-        color:antiquewhite
-      }
-
-      </style>
-    <title>Document</title>
-</head>
-<body>
-    <h1 style = "font-family: Algerian; background-color: Pink">Edit User: </h1>{{$studentid}}  
-
-    <nav aria-label="breadcrumb">
-  <ol class="breadcrumb">
-    <li class="breadcrumb-item"><a href="#">Home</a></li>
-    <li class="breadcrumb-item"><a href="#">Library</a></li>
-    <li class="breadcrumb-item active" aria-current="page">Data</li>
-  </ol>
- 
-</nav>
-
-<div class="container register-form">
-    <div class="bg-primary"> 
-        <h1>Hello</h1> 
-    </div>
-  
-    <div style="background-color:aquamarine"> 
-        
         <div class="mb-3">
-             <label for="exampleFormControlInput1" class="form-label">Email address</label>
-             <input 
-                  type="email" 
-                  class="form-control input-email" 
-                  id="emailInput" 
-                  placeholder="name@example.com">
-        </div>
-        <div class="mb-3">
-             <label for="exampleFormControlTextarea1" class="form-label">Example textarea</label>
-             <textarea class="form-control" id="exampleFormControlTextarea1" rows="3"></textarea>
+            <label>First Name</label>
+            <input type="text" name="first_name" class="form-control"
+                value="{{ old('first_name') }}" placeholder="{{ old('first_name', $user->first_name) }}" required>
+            @error('first_name')
+                <div style="color: red;">{{ $message }}</div>
+            @enderror
         </div>
 
-    </div>
-   
-    <div> 
-        <button type="button" class="btn btn-primary">Primary <i class="bi bi-check2-square"></i> </button>        
-    </div>
-</div>
+        <div class="mb-3">
+            <label>Last Name</label>
+            <input type="text" name="last_name" class="form-control"
+                value="{{ old('last_name') }}" placeholder="{{ old('last_name', $user->last_name) }}" required>
+            @error('last_name')
+                <div style="color: red;">{{ $message }}</div>
+            @enderror
+        </div>
 
-<div id="carouselExampleSlidesOnly" class="carousel slide" data-bs-ride="carousel">
-  <div class="carousel-inner">
-    <div class="carousel-item active">
-      <img src="..." class="d-block w-100" alt="...">
-    </div>
-    <div class="carousel-item">
-      <img src="..." class="d-block w-100" alt="...">
-    </div>
-    <div class="carousel-item">
-      <img src="..." class="d-block w-100" alt="...">
-    </div>
-  </div>
-</div>
+        <div class="mb-3">
+            <label>Username</label>
+            <input type="text" name="username" class="form-control"
+                value="{{ old('username') }}" placeholder="{{ old('username', $user->username) }}" required>
+            @error('username')
+                <div style="color: red;">{{ $message }}</div>
+            @enderror
+        </div>
 
-<i class="bi bi-emoji-dizzy-fill"></i>
+        <div class="mb-3">
+            <label>City</label>
+            <input type="text" name="city" class="form-control"
+                value="{{ old('city') }}" placeholder="{{ old('city', $user->city) }}" required>
+            @error('city')
+                <div style="color: red;">{{ $message }}</div>
+            @enderror
+        </div>
 
-</body>
-</html>
+        <div class="mb-3">
+            <label>ZIP</label>
+            <input type="text" name="zip" class="form-control"
+                value="{{ old('zip') }}" placeholder="{{ old('zip', $user->zip) }}" required>
+            @error('zip')
+                <div style="color: red;">{{ $message }}</div>
+            @enderror
+        </div>
+
+        <div class="mb-3">
+            <label>Status</label>
+            <select name="status_id" class="form-select">
+                <option value="">No Status</option>
+
+                @foreach ($statuses as $status)
+                    <option value="{{ $status->id }}"
+                        {{ old('status_id') == $status->id ? 'selected' : '' }}>
+                        {{ $status->display_name }}
+                    </option>
+                @endforeach
+            </select>
+            @error('status_id')
+                <div style="color: red;">{{ $message }}</div>
+            @enderror
+        </div>
+
+        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <a href="{{ url('/users') }}" class="btn btn-secondary">Cancel</a>
+
+    </form>
+
+@endsection
