@@ -12,10 +12,9 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-// Dashboard Statistics
+
 Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
-// Users Management (Member 1)
 Route::get('/users', [UserController::class, 'index'])->name('user.list');
 Route::get('/users/create', [UserController::class, 'create'])->name('users.create');
 Route::post('/users', [UserController::class, 'addUser'])->name('users.store');
@@ -24,12 +23,10 @@ Route::get('/users/{id}/edit', [UserController::class, 'edit'])->name('users.edi
 Route::match(['put', 'patch'], '/users/{id}', [UserController::class, 'updateUser'])->name('users.update');
 Route::delete('/users/{id}', [UserController::class, 'deleteUser'])->name('users.delete');
 
-// Blog Authors (blogusers)
 Route::get('/blogusers', [BlogUserController::class, 'blogindex'])->name('blogusers');
 Route::post('/blogusers', [BlogUserController::class, 'addBlogUser'])->name('blogusers.add');
 Route::get('/authors/{id}', [BlogController::class, 'author'])->name('authors.show');
 
-// Blogs Management (Member 2 + Member 3 Details)
 Route::get('/blogs', [BlogController::class, 'index'])->name('blogs.index');
 Route::get('/blogs/create', [BlogController::class, 'create'])->name('blogs.create');
 Route::post('/blogs', [BlogController::class, 'store'])->name('blogs.store');
@@ -40,14 +37,11 @@ Route::match(['put', 'patch'], '/blogs/{id}', [BlogController::class, 'update'])
 Route::delete('/blogs/{id}', [BlogController::class, 'destroy'])->name('blogs.delete');
 Route::get('/myblog', [BlogController::class, 'index'])->name('bloguser.list');
 
-// Categories (AJAX creation on Blog form)
 Route::post('/categories', [BlogController::class, 'storeCategory'])->name('categories.store');
 
-// Comments (Member 3)
 Route::post('/blogs/{id}/comments', [CommentController::class, 'store'])->name('comments.store');
 Route::delete('/comments/{id}', [CommentController::class, 'destroy'])->name('comments.destroy');
 
-// Trash (Member 3)
 Route::get('/trash', [TrashController::class, 'index'])->name('trash.index');
 Route::patch('/trash/users/{id}/restore', [TrashController::class, 'restoreUser'])->name('trash.users.restore');
 Route::patch('/trash/blogs/{id}/restore', [TrashController::class, 'restoreBlog'])->name('trash.blogs.restore');
