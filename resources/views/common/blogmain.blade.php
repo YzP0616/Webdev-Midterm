@@ -22,6 +22,7 @@
         @yield('blogcontent')
     </div>
 
+    <x-toast-container />
     <x-delete-modal />
     </body>
 </html>

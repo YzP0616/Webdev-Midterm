@@ -9,25 +9,41 @@ use App\Models\Tag;
 use App\Support\HtmlSanitizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class BlogController extends Controller
 {
     public function index(Request $request)
     {
-        $query = Blog::with(['author', 'category']);
+        $allowedSorts = [
+            'title' => 'blogs.title',
+            'author' => 'blogusers.name',
+            'category' => 'categories.name',
+            'created_at' => 'blogs.created_at',
+        ];
+
+        $sort = $request->input('sort');
+        $direction = strtolower((string) $request->input('direction', 'desc')) === 'asc' ? 'asc' : 'desc';
+        $viewMode = $request->input('view') === 'table' ? 'table' : 'cards';
+
+        $query = Blog::query()
+            ->leftJoin('blogusers', 'blogs.author_id', '=', 'blogusers.blogusers_id')
+            ->leftJoin('categories', 'blogs.category_id', '=', 'categories.id')
+            ->select('blogs.*')
+            ->with(['author', 'category', 'tags']);
 
         if ($request->filled('q')) {
             $term = '%' . mb_strtolower(trim($request->q)) . '%';
-            $query->whereRaw('LOWER(title) LIKE ?', [$term]);
+            $query->whereRaw('LOWER(blogs.title) LIKE ?', [$term]);
         }
 
         if ($request->filled('author_id')) {
-            $query->where('author_id', $request->author_id);
+            $query->where('blogs.author_id', $request->author_id);
         }
 
         if ($request->filled('category_id')) {
-            $query->where('category_id', $request->category_id);
+            $query->where('blogs.category_id', $request->category_id);
         }
 
         if ($request->filled('tag')) {
@@ -37,18 +53,50 @@ class BlogController extends Controller
             });
         }
 
-        $blogs = $query
-            ->orderByDesc('created_at')
-            ->orderByDesc('idblogs')
-            ->paginate(9)
-            ->withQueryString();
+        if ($request->filled('date_from')) {
+            $query->whereDate('blogs.created_at', '>=', $request->date_from);
+        }
+
+        if ($request->filled('date_to')) {
+            $query->whereDate('blogs.created_at', '<=', $request->date_to);
+        }
+
+        if ($sort && array_key_exists($sort, $allowedSorts)) {
+            $query->orderBy($allowedSorts[$sort], $direction)
+                ->orderByDesc('blogs.idblogs');
+        } else {
+            $query->orderByDesc('blogs.created_at')
+                ->orderByDesc('blogs.idblogs');
+        }
+
+        $blogs = $query->paginate(9)->withQueryString();
 
         return view('blogs.index', [
             'blogs' => $blogs,
             'authors' => BlogUser::orderBy('name')->get(),
             'categories' => Category::orderBy('name')->get(),
+            'tags' => Tag::orderBy('name')->get(),
             'activeTag' => $request->filled('tag') ? Tag::find($request->tag) : null,
+            'sort' => $sort,
+            'direction' => $direction,
+            'viewMode' => $viewMode,
         ]);
+    }
+
+    public function author($id)
+    {
+        $author = BlogUser::withTrashed()->with('status')->findOrFail($id);
+
+        $blogs = $author->blogs()
+            ->with(['category', 'tags'])
+            ->orderByDesc('created_at')
+            ->orderByDesc('idblogs')
+            ->paginate(9)
+            ->withQueryString();
+
+        $activeBlogsCount = $author->blogs()->count();
+
+        return view('authors.show', compact('author', 'blogs', 'activeBlogsCount'));
     }
 
     public function create()
@@ -56,9 +104,11 @@ class BlogController extends Controller
         return view('blogs.create', [
             'blog' => null,
             'selected' => [],
+            'selectedTagNames' => [],
             'authors' => BlogUser::orderBy('name')->get(),
             'categories' => Category::orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
+            'palette' => Category::PALETTE,
         ]);
     }
 
@@ -72,9 +122,11 @@ class BlogController extends Controller
             'body' => 'required|string',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:tags,id',
+            'tag_names' => 'nullable|array',
+            'tag_names.*' => 'nullable|string|max:50',
         ]);
 
-        $blog = DB::transaction(function () use ($validated, $request) {
+        [$blog, $newTagsCount] = DB::transaction(function () use ($validated, $request) {
             $blog = Blog::create([
                 'author_id' => $validated['author_id'],
                 'category_id' => $validated['category_id'] ?? null,
@@ -83,14 +135,18 @@ class BlogController extends Controller
                 'body' => HtmlSanitizer::clean($validated['body']),
             ]);
 
-            $blog->tags()->sync($request->input('tags', []));
+            $newTagsCount = $this->syncBlogTags($blog, $request);
 
-            return $blog;
+            return [$blog, $newTagsCount];
         });
+
+        $message = $newTagsCount > 0
+            ? "Blog published! Added {$newTagsCount} new " . Str::plural('tag', $newTagsCount) . '.'
+            : 'Blog published!';
 
         return redirect()
             ->route('blogs.show', $blog->idblogs)
-            ->with('success', 'Blog published!');
+            ->with('success', $message);
     }
 
     public function show($id)
@@ -112,13 +168,16 @@ class BlogController extends Controller
     {
         $blog = Blog::with('tags')->findOrFail($id);
         $selected = $blog->tags->pluck('id')->all();
+        $selectedTagNames = $blog->tags->pluck('name')->all();
 
         return view('blogs.create', [
             'blog' => $blog,
             'selected' => $selected,
+            'selectedTagNames' => $selectedTagNames,
             'authors' => BlogUser::orderBy('name')->get(),
             'categories' => Category::orderBy('name')->get(),
             'tags' => Tag::orderBy('name')->get(),
+            'palette' => Category::PALETTE,
         ]);
     }
 
@@ -134,9 +193,11 @@ class BlogController extends Controller
             'body' => 'required|string',
             'tags' => 'nullable|array',
             'tags.*' => 'exists:tags,id',
+            'tag_names' => 'nullable|array',
+            'tag_names.*' => 'nullable|string|max:50',
         ]);
 
-        DB::transaction(function () use ($blog, $validated, $request) {
+        $newTagsCount = DB::transaction(function () use ($blog, $validated, $request) {
             $blog->update([
                 'author_id' => $validated['author_id'],
                 'category_id' => $validated['category_id'] ?? null,
@@ -145,12 +206,54 @@ class BlogController extends Controller
                 'body' => HtmlSanitizer::clean($validated['body']),
             ]);
 
-            $blog->tags()->sync($request->input('tags', []));
+            return $this->syncBlogTags($blog, $request);
         });
+
+        $message = $newTagsCount > 0
+            ? "Blog updated! Added {$newTagsCount} new " . Str::plural('tag', $newTagsCount) . '.'
+            : 'Blog updated!';
 
         return redirect()
             ->route('blogs.show', $blog->idblogs)
-            ->with('success', 'Blog updated!');
+            ->with('success', $message);
+    }
+
+    public function storeCategory(Request $request)
+    {
+        $name = trim((string) $request->input('name', ''));
+        $request->merge(['name' => $name]);
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'color' => ['nullable', Rule::in(array_keys(Category::PALETTE))],
+        ]);
+
+        $exists = Category::query()
+            ->whereRaw('LOWER(name) = ?', [mb_strtolower($validated['name'])])
+            ->exists();
+
+        if ($exists) {
+            return response()->json([
+                'message' => 'The category name has already been taken.',
+                'errors' => [
+                    'name' => ['That category already exists.'],
+                ],
+            ], 422);
+        }
+
+        $category = Category::create([
+            'name' => $validated['name'],
+            'color' => $validated['color'] ?? Category::DEFAULT_COLOR,
+        ]);
+
+        return response()->json([
+            'category' => [
+                'id' => $category->id,
+                'name' => $category->name,
+                'color' => $category->resolvedColor(),
+                'badge_classes' => $category->badgeClasses(),
+            ],
+        ], 201);
     }
 
     public function destroy($id)
@@ -161,5 +264,78 @@ class BlogController extends Controller
         return redirect()
             ->route('blogs.index')
             ->with('success', 'Blog moved to Trash');
+    }
+
+    public function bulkDestroy(Request $request)
+    {
+        $ids = collect((array) $request->input('ids', []))
+            ->filter(fn ($id) => is_numeric($id))
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values();
+
+        if ($ids->isEmpty()) {
+            return redirect()->route('blogs.index')->with('warning', 'No valid blogs were selected.');
+        }
+
+        $deletedCount = DB::transaction(function () use ($ids) {
+            $blogs = Blog::whereIn('idblogs', $ids)->get();
+            foreach ($blogs as $blog) {
+                $blog->delete();
+            }
+
+            return $blogs->count();
+        });
+
+        if ($deletedCount === 0) {
+            return redirect()->route('blogs.index')->with('warning', 'Selected blogs were already deleted or not found.');
+        }
+
+        $label = Str::plural('blog', $deletedCount);
+
+        return redirect()->route('blogs.index')->with('success', "{$deletedCount} {$label} moved to Trash");
+    }
+
+    /**
+     * Resolve selected tag IDs and custom tag names (reusing existing tags case-insensitively).
+     */
+    private function syncBlogTags(Blog $blog, Request $request): int
+    {
+        $tagIds = [];
+        foreach ((array) $request->input('tags', []) as $id) {
+            if (is_numeric($id)) {
+                $tagIds[] = (int) $id;
+            }
+        }
+
+        $newTagsCreated = 0;
+        $seenNames = [];
+        foreach ((array) $request->input('tag_names', []) as $rawName) {
+            $cleanName = trim(ltrim((string) $rawName, '#'));
+            if ($cleanName === '') {
+                continue;
+            }
+
+            $lowerName = mb_strtolower($cleanName);
+            if (isset($seenNames[$lowerName])) {
+                continue;
+            }
+            $seenNames[$lowerName] = true;
+
+            $tag = Tag::query()
+                ->whereRaw('LOWER(name) = ?', [$lowerName])
+                ->first();
+
+            if (! $tag) {
+                $tag = Tag::create(['name' => $cleanName]);
+                $newTagsCreated++;
+            }
+
+            $tagIds[] = $tag->id;
+        }
+
+        $blog->tags()->sync(array_values(array_unique($tagIds)));
+
+        return $newTagsCreated;
     }
 }

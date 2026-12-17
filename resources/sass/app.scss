@@ -10,6 +10,171 @@
 // Bootstrap-icons
 @import 'bootstrap-icons/font/bootstrap-icons.css';
 
+// Theme CSS Custom Properties (Grid Background + Indigo Accent System)
+:root,
+[data-bs-theme="light"] {
+    --myblog-grid-size: 24px;
+    --myblog-grid-color: rgba(15, 23, 42, 0.045);
+
+    --myblog-accent: #6366F1;
+    --myblog-accent-rgb: 99, 102, 241;
+    --myblog-accent-hover: #4F46E5;
+    --myblog-accent-active: #4338CA;
+    --myblog-accent-text: #4F46E5;
+    --myblog-accent-text-hover: #3730A3;
+    --myblog-accent-subtle: rgba(99, 102, 241, 0.12);
+    --myblog-accent-border: rgba(99, 102, 241, 0.35);
+    --myblog-accent-focus-ring: rgba(99, 102, 241, 0.25);
+
+    --bs-primary: var(--myblog-accent);
+    --bs-primary-rgb: var(--myblog-accent-rgb);
+    --bs-link-color: var(--myblog-accent-text);
+    --bs-link-color-rgb: 79, 70, 229;
+    --bs-link-hover-color: var(--myblog-accent-text-hover);
+    --bs-link-hover-color-rgb: 55, 48, 163;
+    --bs-focus-ring-color: var(--myblog-accent-focus-ring);
+}
+
+[data-bs-theme="dark"] {
+    --myblog-grid-color: rgba(255, 255, 255, 0.045);
+
+    --myblog-accent: #6366F1;
+    --myblog-accent-rgb: 99, 102, 241;
+    --myblog-accent-hover: #5558E6;
+    --myblog-accent-active: #4F46E5;
+    --myblog-accent-text: #818CF8;
+    --myblog-accent-text-hover: #A5B4FC;
+    --myblog-accent-subtle: rgba(99, 102, 241, 0.2);
+    --myblog-accent-border: rgba(129, 140, 248, 0.45);
+    --myblog-accent-focus-ring: rgba(99, 102, 241, 0.35);
+
+    --bs-primary: var(--myblog-accent);
+    --bs-primary-rgb: var(--myblog-accent-rgb);
+    --bs-link-color: var(--myblog-accent-text);
+    --bs-link-color-rgb: 129, 140, 248;
+    --bs-link-hover-color: var(--myblog-accent-text-hover);
+    --bs-link-hover-color-rgb: 165, 180, 252;
+    --bs-focus-ring-color: var(--myblog-accent-focus-ring);
+}
+
+// Keep foreground surfaces solid so the grid remains strictly behind content
+.table {
+    --bs-table-bg: var(--bs-body-bg);
+}
+
+// Subtle CSS Gradient Grid Background on Page Canvas Only
+body {
+    background-color: var(--bs-body-bg);
+    background-image:
+        linear-gradient(to right, var(--myblog-grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--myblog-grid-color) 1px, transparent 1px);
+    background-size: var(--myblog-grid-size) var(--myblog-grid-size);
+    background-position: top center;
+    color: var(--bs-body-color);
+}
+
+// Accent Color System: Primary Buttons
+.btn-primary {
+    --bs-btn-color: #ffffff;
+    --bs-btn-bg: var(--myblog-accent);
+    --bs-btn-border-color: var(--myblog-accent);
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: var(--myblog-accent-hover);
+    --bs-btn-hover-border-color: var(--myblog-accent-hover);
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: var(--myblog-accent-active);
+    --bs-btn-active-border-color: var(--myblog-accent-active);
+    --bs-btn-focus-shadow-rgb: var(--myblog-accent-rgb);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: var(--myblog-accent-text);
+    --bs-btn-border-color: var(--myblog-accent-border);
+    --bs-btn-hover-color: #ffffff;
+    --bs-btn-hover-bg: var(--myblog-accent);
+    --bs-btn-hover-border-color: var(--myblog-accent);
+    --bs-btn-active-color: #ffffff;
+    --bs-btn-active-bg: var(--myblog-accent-active);
+    --bs-btn-active-border-color: var(--myblog-accent-active);
+    --bs-btn-focus-shadow-rgb: var(--myblog-accent-rgb);
+}
+
+// Navigation Links & Highlights
+.navbar .navbar-brand:hover,
+.navbar .nav-link:hover,
+.navbar .nav-link:focus-visible {
+    color: var(--myblog-accent-text);
+}
+
+.navbar .navbar-nav .nav-link.active {
+    color: var(--myblog-accent-text);
+}
+
+@media (min-width: 576px) {
+    .navbar .navbar-nav .nav-link.active {
+        box-shadow: inset 0 -2px 0 var(--myblog-accent);
+    }
+}
+
+.dropdown-item.active,
+.dropdown-item:active {
+    background-color: var(--myblog-accent);
+    color: #ffffff;
+}
+
+// Links & Card Title Hovers
+a.link-body-emphasis:hover {
+    color: var(--myblog-accent-text) !important;
+}
+
+.stat-card {
+    transition: border-color 0.15s ease-in-out, box-shadow 0.15s ease-in-out;
+
+    &:hover {
+        border-color: var(--myblog-accent-border);
+    }
+}
+
+// Form Controls, Focus Borders, Checkboxes & Radio Buttons
+.form-control:focus,
+.form-select:focus,
+trix-editor:focus {
+    border-color: var(--myblog-accent);
+    box-shadow: 0 0 0 0.25rem var(--myblog-accent-focus-ring);
+}
+
+.form-check-input:checked {
+    background-color: var(--myblog-accent);
+    border-color: var(--myblog-accent);
+}
+
+.form-check-input:focus {
+    border-color: var(--myblog-accent);
+    box-shadow: 0 0 0 0.25rem var(--myblog-accent-focus-ring);
+}
+
+// Pagination
+.pagination {
+    --bs-pagination-color: var(--myblog-accent-text);
+    --bs-pagination-hover-color: var(--myblog-accent-text-hover);
+    --bs-pagination-focus-box-shadow: 0 0 0 0.25rem var(--myblog-accent-focus-ring);
+    --bs-pagination-active-bg: var(--myblog-accent);
+    --bs-pagination-active-border-color: var(--myblog-accent);
+    --bs-pagination-active-color: #ffffff;
+}
+
+// Selected Filter / Sort / View Mode Controls
+.btn-outline-secondary.active,
+.btn-outline-secondary:active {
+    background-color: var(--myblog-accent-subtle);
+    border-color: var(--myblog-accent);
+    color: var(--myblog-accent-text);
+}
+
+.filter-select-active {
+    border-color: var(--myblog-accent);
+}
+
 // Ensure native select indicator is suppressed across all WebKit/Gecko/Blink browsers
 .form-select {
     -webkit-appearance: none;
@@ -17,34 +182,23 @@
     appearance: none;
 }
 
-// Bootstrap 5.3 dark mode adjustments using native CSS variables
+#categoryColorPalette .btn-check:checked + label {
+    outline: 2px solid var(--myblog-accent);
+    outline-offset: 2px;
+    font-weight: 600;
+}
+
+// Bootstrap 5.3 dark mode adjustments
 [data-bs-theme="dark"] {
-    body {
-        background-color: var(--bs-body-bg);
-        color: var(--bs-body-color);
-    }
-
-    .btn-dark {
-        --bs-btn-color: #{$gray-900};
-        --bs-btn-bg: #{$gray-200};
-        --bs-btn-border-color: #{$gray-200};
-        --bs-btn-hover-color: #{$gray-900};
-        --bs-btn-hover-bg: #{$white};
-        --bs-btn-hover-border-color: #{$white};
-        --bs-btn-active-color: #{$gray-900};
-        --bs-btn-active-bg: #{$gray-100};
-        --bs-btn-active-border-color: #{$gray-100};
-    }
-
     .btn-outline-secondary {
         --bs-btn-color: #{$gray-300};
         --bs-btn-border-color: #{$gray-600};
         --bs-btn-hover-color: #{$white};
         --bs-btn-hover-bg: #{$gray-700};
         --bs-btn-hover-border-color: #{$gray-500};
-        --bs-btn-active-color: #{$white};
-        --bs-btn-active-bg: #{$gray-600};
-        --bs-btn-active-border-color: #{$gray-500};
+        --bs-btn-active-color: var(--myblog-accent-text);
+        --bs-btn-active-bg: var(--myblog-accent-subtle);
+        --bs-btn-active-border-color: var(--myblog-accent);
     }
 
     trix-editor {
@@ -68,6 +222,68 @@
     }
 
     trix-toolbar .trix-button.trix-active {
-        background-color: var(--bs-secondary-bg);
+        background-color: var(--myblog-accent-subtle);
+    }
+}
+
+// Responsive safety for rich text editor, article body, tables, and toasts
+body trix-toolbar {
+    max-width: 100%;
+
+    .trix-button-row {
+        flex-wrap: wrap;
+        row-gap: 0.35rem;
+        column-gap: 0.25rem;
+        overflow-x: visible;
+    }
+
+    .trix-button-group {
+        margin-bottom: 0;
+    }
+
+    .trix-button-group--file-tools {
+        display: none;
+    }
+}
+
+trix-editor {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+}
+
+.blog-body {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+    word-break: break-word;
+
+    img,
+    video,
+    iframe {
+        max-width: 100%;
+        height: auto;
+    }
+
+    table {
+        display: block;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    pre {
+        max-width: 100%;
+        overflow-x: auto;
+        padding: 0.75rem;
+        border-radius: var(--bs-border-radius);
+        background-color: var(--bs-tertiary-bg);
+    }
+}
+
+@media (max-width: 575.98px) {
+    .toast-container {
+        max-width: 100vw;
+
+        .toast {
+            max-width: calc(100vw - 2rem);
+        }
     }
 }

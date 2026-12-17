@@ -4,9 +4,9 @@
 
 @section('blogcontent')
 
-<div class="container py-4">
+<div class="py-2">
     <div class="row justify-content-center">
-        <div class="col-md-8 col-lg-6">
+        <div class="col-12 col-md-8 col-lg-6">
             <div class="card shadow-sm">
                 <div class="card-body p-4">
 
@@ -52,7 +52,7 @@
                             @enderror
                         </div>
 
-                        <button type="submit" class="btn btn-dark">Submit</button>
+                        <button type="submit" class="btn btn-primary">Submit</button>
                     </form>
 
                 </div>

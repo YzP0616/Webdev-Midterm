@@ -30,6 +30,11 @@
             <div class="offcanvas-body">
                 <ul class="navbar-nav ms-auto align-items-sm-center">
                     <li class="nav-item">
+                        <a class="nav-link {{ request()->routeIs('dashboard') ? 'active fw-semibold' : '' }}" href="{{ route('dashboard') }}">
+                            Dashboard
+                        </a>
+                    </li>
+                    <li class="nav-item">
                         <a class="nav-link {{ request()->routeIs('user.list', 'users.*', 'blogusers') ? 'active fw-semibold' : '' }}" href="{{ route('user.list') }}">
                             Users
                         </a>
@@ -59,7 +64,7 @@
                             <i class="bi bi-circle-half theme-icon-active"></i>
                             <span class="theme-label-active d-sm-none">System</span>
                         </button>
-                        <ul class="dropdown-menu dropdown-menu-end">
+                        <ul class="dropdown-menu dropdown-menu-sm-end">
                             <li>
                                 <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="light" aria-pressed="false">
                                     <i class="bi bi-sun-fill"></i>

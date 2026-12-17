@@ -1,5 +1,6 @@
 @extends('common.blogmain')
 @section('title', 'Trash')
+@section('inline_success_alert', true)
 
 @section('blogcontent')
 <div class="d-flex justify-content-between align-items-center mb-4">
@@ -18,13 +19,13 @@
     <ul class="list-group list-group-flush">
         @forelse ($deletedUsers as $user)
             <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
+                <div class="min-w-0 text-break">
                     <span class="fw-semibold">{{ $user->name }}</span>
-                    <span class="text-muted small ms-2">
+                    <span class="text-body-secondary small ms-2">
                         · deleted {{ $user->deleted_at->diffForHumans() }}
                     </span>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2 flex-shrink-0">
                     <form method="POST" action="{{ route('trash.users.restore', $user->blogusers_id) }}">
                         @csrf
                         @method('PATCH')
@@ -45,7 +46,7 @@
                 </div>
             </li>
         @empty
-            <li class="list-group-item text-muted text-center py-3">
+            <li class="list-group-item text-body-secondary text-center py-3">
                 No deleted users in Trash.
             </li>
         @endforelse
@@ -57,14 +58,14 @@
     <ul class="list-group list-group-flush">
         @forelse ($deletedBlogs as $blog)
             <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
-                <div>
+                <div class="min-w-0 text-break">
                     <span class="fw-semibold">{{ $blog->title }}</span>
-                    <span class="text-muted small ms-2">
+                    <span class="text-body-secondary small ms-2">
                         · by {{ $blog->author?->name ?? 'Unknown' }}
                         · deleted {{ $blog->deleted_at->diffForHumans() }}
                     </span>
                 </div>
-                <div class="d-flex gap-2">
+                <div class="d-flex flex-wrap gap-2 flex-shrink-0">
                     <form method="POST" action="{{ route('trash.blogs.restore', $blog->idblogs) }}">
                         @csrf
                         @method('PATCH')
@@ -85,7 +86,7 @@
                 </div>
             </li>
         @empty
-            <li class="list-group-item text-muted text-center py-3">
+            <li class="list-group-item text-body-secondary text-center py-3">
                 No deleted blogs in Trash.
             </li>
         @endforelse

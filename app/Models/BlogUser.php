@@ -13,8 +13,6 @@ class BlogUser extends Model
 
     protected $primaryKey = 'blogusers_id';
 
-    public $timestamps = false;
-
     protected $fillable = ['name', 'email', 'status_id'];
 
     public function status()

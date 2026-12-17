@@ -216,6 +216,92 @@ class MyBlogIntegrationTest extends TestCase
         $this->get("/blogs/{$blog->idblogs}")->assertNotFound();
     }
 
+    public function test_create_category_endpoint_and_custom_tags_on_create_and_edit_blog(): void
+    {
+        $author = BlogUser::create(['name' => 'Juan Dela Cruz', 'email' => 'juan@example.com']);
+        $catLaravel = Category::create(['name' => 'Laravel']);
+        $existingTag = Tag::create(['name' => 'eloquent']);
+
+        // 1. Category validation: required & case-insensitive unique
+        $this->postJson('/categories', ['name' => '   '])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+
+        $this->postJson('/categories', ['name' => 'laravel'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['name']);
+
+        $catResponse = $this->postJson('/categories', ['name' => 'DevOps'])
+            ->assertStatus(201)
+            ->assertJsonPath('category.name', 'DevOps');
+
+        $devOpsId = $catResponse->json('category.id');
+        $this->assertDatabaseHas('categories', ['id' => $devOpsId, 'name' => 'DevOps']);
+
+        // 2. Create blog with custom tags + reusable existing tag (case-insensitive) + duplicate in payload
+        $this->post('/blogs', [
+            'author_id' => $author->blogusers_id,
+            'category_id' => $devOpsId,
+            'title' => 'Docker for Laravel',
+            'description' => 'Containerizing Laravel apps',
+            'body' => '<p>Docker guide</p>',
+            'tag_names' => ['Eloquent', '#docker', 'DOCKER', 'ci-cd'],
+        ])->assertRedirect();
+
+        $blog = Blog::where('title', 'Docker for Laravel')->firstOrFail();
+
+        // Reused existing 'eloquent' tag (no duplicate created), plus 2 new tags ('docker', 'ci-cd')
+        $this->assertSame(1, Tag::whereRaw('LOWER(name) = ?', ['eloquent'])->count());
+        $this->assertDatabaseHas('tags', ['name' => 'docker']);
+        $this->assertDatabaseHas('tags', ['name' => 'ci-cd']);
+        $this->assertEqualsCanonicalizing(
+            ['eloquent', 'docker', 'ci-cd'],
+            $blog->tags()->pluck('name')->all()
+        );
+
+        // 3. Edit page loads existing category and tags
+        $this->get("/blogs/{$blog->idblogs}/edit")
+            ->assertOk()
+            ->assertSee('DevOps')
+            ->assertSee('eloquent')
+            ->assertSee('docker')
+            ->assertSee('ci-cd');
+
+        // 4. Submitting edit without changing category or tags preserves relationships
+        $this->put("/blogs/{$blog->idblogs}", [
+            'author_id' => $author->blogusers_id,
+            'category_id' => $devOpsId,
+            'title' => 'Docker for Laravel',
+            'description' => 'Containerizing Laravel apps',
+            'body' => '<p>Docker guide</p>',
+            'tag_names' => ['eloquent', 'docker', 'ci-cd'],
+        ])->assertRedirect("/blogs/{$blog->idblogs}");
+
+        $blog->refresh();
+        $this->assertSame($devOpsId, $blog->category_id);
+        $this->assertEqualsCanonicalizing(
+            ['eloquent', 'docker', 'ci-cd'],
+            $blog->tags()->pluck('name')->all()
+        );
+
+        // 5. Changing category and adding/removing tags updates relationships
+        $this->put("/blogs/{$blog->idblogs}", [
+            'author_id' => $author->blogusers_id,
+            'category_id' => $catLaravel->id,
+            'title' => 'Docker for Laravel Updated',
+            'description' => 'Updated desc',
+            'body' => '<p>Updated body</p>',
+            'tag_names' => ['eloquent', 'deploy'],
+        ])->assertRedirect("/blogs/{$blog->idblogs}");
+
+        $blog->refresh();
+        $this->assertSame($catLaravel->id, $blog->category_id);
+        $this->assertEqualsCanonicalizing(
+            ['eloquent', 'deploy'],
+            $blog->tags()->pluck('name')->all()
+        );
+    }
+
     public function test_blog_details_comments_trash_author_handling_and_cascading_force_delete(): void
     {
         $author = BlogUser::create(['name' => 'Maria Santos', 'email' => 'maria@example.com']);
@@ -364,5 +450,396 @@ class MyBlogIntegrationTest extends TestCase
         // Unrelated author & blog remain untouched
         $this->assertDatabaseHas('blogusers', ['blogusers_id' => $commenter->blogusers_id]);
         $this->assertDatabaseHas('blogs', ['idblogs' => $otherBlog->idblogs]);
+    }
+
+    public function test_bulk_delete_category_colors_author_profiles_dashboard_toasts_filters_and_sorting(): void
+    {
+        $active = Status::where('name', 'active')->first();
+        $inactive = Status::where('name', 'inactive')->first();
+
+        $authorA = BlogUser::create(['name' => 'Alice Author', 'email' => 'alice@example.com', 'status_id' => $active->id]);
+        $authorB = BlogUser::create(['name' => 'Bob Writer', 'email' => 'bob@example.com', 'status_id' => $inactive->id]);
+        $authorC = BlogUser::create(['name' => 'Charlie Trashed', 'email' => 'charlie@example.com', 'status_id' => $inactive->id]);
+
+        // Category with explicit color + category with null color (default fallback)
+        $this->postJson('/categories', ['name' => 'Security', 'color' => 'danger'])
+            ->assertStatus(201)
+            ->assertJsonPath('category.color', 'danger');
+        $catSecurity = Category::where('name', 'Security')->firstOrFail();
+        $catDefault = Category::create(['name' => 'General', 'color' => null]);
+
+        $tagAuth = Tag::create(['name' => 'auth']);
+
+        $blog1 = Blog::create([
+            'author_id' => $authorA->blogusers_id,
+            'category_id' => $catSecurity->id,
+            'title' => 'Alpha Security',
+            'description' => 'Intro',
+            'body' => '<p>Deep dive into CSRF protection</p>',
+        ]);
+        $blog1->tags()->attach($tagAuth->id);
+        $comment1 = Comment::create([
+            'blog_id' => $blog1->idblogs,
+            'user_id' => $authorB->blogusers_id,
+            'body' => 'Great post!',
+        ]);
+
+        $blog2 = Blog::create([
+            'author_id' => $authorB->blogusers_id,
+            'category_id' => $catDefault->id,
+            'title' => 'Beta Notes',
+            'description' => 'Summary',
+            'body' => '<p>General PHP tips</p>',
+        ]);
+
+        $blogTrashed = Blog::create([
+            'author_id' => $authorA->blogusers_id,
+            'category_id' => $catDefault->id,
+            'title' => 'Hidden Draft',
+            'description' => 'Deleted',
+            'body' => '<p>Trashed body</p>',
+        ]);
+        $blogTrashed->delete();
+
+        // 1. Category color badges render on /blogs and /blogs/{id} (including default fallback)
+        $this->get('/blogs')
+            ->assertOk()
+            ->assertSee('bg-danger-subtle')
+            ->assertSee('bg-secondary-subtle');
+
+        $this->get("/blogs/{$blog1->idblogs}")
+            ->assertOk()
+            ->assertSee('bg-danger-subtle')
+            ->assertSee(route('authors.show', $authorA->blogusers_id));
+
+        // 2. Author profile (/authors/{id}): active blogs only, 404 on nonexistent, handles trashed author
+        $this->get("/authors/{$authorA->blogusers_id}")
+            ->assertOk()
+            ->assertSee('Alice Author')
+            ->assertSee('alice@example.com')
+            ->assertSee('1 blog published')
+            ->assertSee('Alpha Security')
+            ->assertDontSee('Hidden Draft');
+
+        $this->get('/authors/99999')->assertNotFound();
+
+        // 3. Advanced filters on /blogs (title-only q + tag + date) and /users (date + status)
+        $today = now()->toDateString();
+        $this->get('/blogs?q=CSRF')
+            ->assertOk()
+            ->assertDontSee('Alpha Security');
+
+        $this->get("/blogs?q=alpha&author_id={$authorA->blogusers_id}&category_id={$catSecurity->id}&tag={$tagAuth->id}&date_from={$today}&date_to={$today}")
+            ->assertOk()
+            ->assertSee('Alpha Security')
+            ->assertDontSee('Beta Notes');
+
+        $this->get("/users?q=alice&status_id={$active->id}&date_from={$today}&date_to={$today}")
+            ->assertOk()
+            ->assertSee('Alice Author')
+            ->assertDontSee('Bob Writer');
+
+        // 4. Sortable columns & SQL injection safety (invalid sort column ignored safely)
+        $this->get('/users?sort=name&direction=desc')
+            ->assertOk()
+            ->assertSeeInOrder(['Charlie Trashed', 'Bob Writer', 'Alice Author']);
+
+        $this->get('/users?sort=INVALID_COL;DROP TABLE users;&direction=asc')
+            ->assertOk();
+
+        $this->get('/blogs?view=table&sort=title&direction=asc')
+            ->assertOk()
+            ->assertSeeInOrder(['Alpha Security', 'Beta Notes']);
+
+        $this->get('/blogs?sort=INVALID_COL&direction=desc')
+            ->assertOk();
+
+        // 5. Dashboard statistics reflect actual DB values
+        $this->get('/dashboard')
+            ->assertOk()
+            ->assertSee('Active Users')
+            ->assertSee('Active Blogs')
+            ->assertSee('Trashed Blogs')
+            ->assertSee('Alpha Security');
+
+        // 6. Bulk delete blogs (soft delete preserves comments, tags, blog_tag) + handles invalid IDs
+        $this->delete('/blogs/bulk', ['ids' => [999999]])
+            ->assertRedirect('/blogs')
+            ->assertSessionHas('warning');
+
+        $this->delete('/blogs/bulk', ['ids' => [$blog1->idblogs, $blog2->idblogs, 999999]])
+            ->assertRedirect('/blogs')
+            ->assertSessionHas('success');
+
+        $this->assertSoftDeleted('blogs', ['idblogs' => $blog1->idblogs]);
+        $this->assertSoftDeleted('blogs', ['idblogs' => $blog2->idblogs]);
+        $this->assertDatabaseHas('comments', ['id' => $comment1->id]);
+        $this->assertSame(1, DB::table('blog_tag')->where('blog_id', $blog1->idblogs)->count());
+
+        // Verify inline alert-success renders on /users without duplicating a success toast
+        $usersBulkResponse = $this->followingRedirects()
+            ->delete('/users/bulk', ['ids' => [$authorB->blogusers_id, $authorC->blogusers_id]])
+            ->assertOk()
+            ->assertSee('toast-container')
+            ->assertSee('alert-success')
+            ->assertSee('2 users moved to trash');
+
+        $this->assertSame(1, substr_count($usersBulkResponse->getContent(), '2 users moved to trash'));
+
+        $this->assertSoftDeleted('blogusers', ['blogusers_id' => $authorB->blogusers_id]);
+        $this->assertSoftDeleted('blogusers', ['blogusers_id' => $authorC->blogusers_id]);
+
+        // Trashed author profile still accessible with "In Trash" badge
+        $this->get("/authors/{$authorB->blogusers_id}")
+            ->assertOk()
+            ->assertSee('Bob Writer')
+            ->assertSee('In Trash');
+    }
+
+    public function test_user_form_validation_and_old_input_retention(): void
+    {
+        $active = Status::where('name', 'active')->first();
+        $existing = BlogUser::create([
+            'name' => 'Existing User',
+            'email' => 'existing@example.com',
+            'status_id' => $active->id,
+        ]);
+
+        // Missing name & invalid email show validation errors and retain old input
+        $this->from('/users/create')
+            ->followingRedirects()
+            ->post('/users', [
+                'name' => '',
+                'email' => 'not-an-email',
+                'status_id' => $active->id,
+            ])
+            ->assertOk()
+            ->assertSee('The name field is required.')
+            ->assertSee('The email field must be a valid email address.')
+            ->assertSee('value="not-an-email"', false);
+
+        // Missing email rejected & valid old name retained
+        $this->from('/users/create')
+            ->followingRedirects()
+            ->post('/users', [
+                'name' => 'Retained Name',
+                'email' => '',
+            ])
+            ->assertOk()
+            ->assertSee('value="Retained Name"', false)
+            ->assertSee('The email field is required.');
+
+        // Duplicate email rejected
+        $this->from('/users/create')
+            ->post('/users', [
+                'name' => 'Another User',
+                'email' => 'existing@example.com',
+            ])
+            ->assertRedirect('/users/create')
+            ->assertSessionHasErrors('email');
+
+        // Editing allows user's own email while rejecting another user's email
+        $second = BlogUser::create([
+            'name' => 'Second User',
+            'email' => 'second@example.com',
+            'status_id' => $active->id,
+        ]);
+
+        $this->put("/users/{$existing->blogusers_id}", [
+            'name' => 'Updated Existing User',
+            'email' => 'existing@example.com',
+            'status_id' => $active->id,
+        ])->assertRedirect('/users')
+            ->assertSessionHas('success', 'User updated');
+
+        $this->from("/users/{$existing->blogusers_id}/edit")
+            ->put("/users/{$existing->blogusers_id}", [
+                'name' => 'Updated Existing User',
+                'email' => $second->email,
+            ])
+            ->assertSessionHasErrors('email');
+    }
+
+    public function test_blog_form_validation_and_tag_checkbox_with_custom_tag_sync(): void
+    {
+        $active = Status::where('name', 'active')->first();
+        $author = BlogUser::create([
+            'name' => 'Active Author',
+            'email' => 'active.author@example.com',
+            'status_id' => $active->id,
+        ]);
+        $trashedAuthor = BlogUser::create([
+            'name' => 'Trashed Author',
+            'email' => 'trashed.author@example.com',
+            'status_id' => $active->id,
+        ]);
+        $trashedAuthor->delete();
+
+        $existingTag = Tag::create(['name' => 'Laravel']);
+        $otherTag = Tag::create(['name' => 'Bootstrap']);
+
+        // Reject missing title, title > 255, description > 255, missing/trashed author
+        $this->from('/blogs/create')
+            ->post('/blogs', [
+                'author_id' => $author->blogusers_id,
+                'title' => '',
+                'body' => '<p>Body</p>',
+            ])
+            ->assertSessionHasErrors('title');
+
+        $this->from('/blogs/create')
+            ->post('/blogs', [
+                'author_id' => $author->blogusers_id,
+                'title' => str_repeat('T', 256),
+                'body' => '<p>Body</p>',
+            ])
+            ->assertSessionHasErrors('title');
+
+        $this->from('/blogs/create')
+            ->post('/blogs', [
+                'author_id' => $author->blogusers_id,
+                'title' => 'Valid Title',
+                'description' => str_repeat('D', 256),
+                'body' => '<p>Body</p>',
+            ])
+            ->assertSessionHasErrors('description');
+
+        $this->from('/blogs/create')
+            ->post('/blogs', [
+                'author_id' => $trashedAuthor->blogusers_id,
+                'title' => 'Valid Title',
+                'body' => '<p>Body</p>',
+            ])
+            ->assertSessionHasErrors('author_id');
+
+        // Accept optional empty description, optional empty category_id, existing checkbox tags[] + custom tag_names[]
+        $this->post('/blogs', [
+            'author_id' => $author->blogusers_id,
+            'category_id' => '',
+            'title' => 'Checkbox And Custom Tag Post',
+            'description' => '',
+            'body' => '<p>Body content</p>',
+            'tags' => [$existingTag->id],
+            'tag_names' => ['laravel', 'NewCustomTag'],
+        ])->assertRedirect();
+
+        $blog = Blog::where('title', 'Checkbox And Custom Tag Post')->firstOrFail();
+        $this->assertNull($blog->category_id);
+        $this->assertSame(1, Tag::whereRaw('LOWER(name) = ?', ['laravel'])->count());
+        $this->assertEqualsCanonicalizing(
+            ['Laravel', 'NewCustomTag'],
+            $blog->tags()->pluck('name')->all()
+        );
+
+        // Edit page renders checkboxes with existing assigned tags checked
+        $editHtml = $this->get("/blogs/{$blog->idblogs}/edit")
+            ->assertOk()
+            ->getContent();
+        $this->assertMatchesRegularExpression('/id="tag_' . $existingTag->id . '"[^>]*checked/', $editHtml);
+
+        // Updating blog replaces tag relationships cleanly
+        $this->put("/blogs/{$blog->idblogs}", [
+            'author_id' => $author->blogusers_id,
+            'category_id' => '',
+            'title' => 'Updated Tag Sync Post',
+            'description' => '',
+            'body' => '<p>Updated body</p>',
+            'tags' => [$otherTag->id],
+            'tag_names' => ['BrandNewTag'],
+        ])->assertRedirect("/blogs/{$blog->idblogs}");
+
+        $this->assertEqualsCanonicalizing(
+            ['Bootstrap', 'BrandNewTag'],
+            $blog->fresh()->tags()->pluck('name')->all()
+        );
+    }
+
+    public function test_srs_inline_success_alerts_reset_labels_title_only_search_and_trash_links(): void
+    {
+        $active = Status::where('name', 'active')->first();
+        $author = BlogUser::create([
+            'name' => 'Alert Author',
+            'email' => 'alert.author@example.com',
+            'status_id' => $active->id,
+        ]);
+
+        // Inline green alert-success on /users, /blogs, /blogs/{id}, /trash (no duplicate message)
+        $usersHtml = $this->followingRedirects()
+            ->post('/users', [
+                'name' => 'Inline Alert User',
+                'email' => 'inline.alert@example.com',
+                'status_id' => $active->id,
+            ])
+            ->assertOk()
+            ->assertSee('alert-success')
+            ->assertSee('User saved')
+            ->assertSee('Reset')
+            ->getContent();
+        $this->assertSame(1, substr_count($usersHtml, 'User saved'));
+
+        $showHtml = $this->followingRedirects()
+            ->post('/blogs', [
+                'author_id' => $author->blogusers_id,
+                'title' => 'Exact Search Title',
+                'description' => 'HiddenDescriptionToken',
+                'body' => '<p>HiddenBodyToken</p>',
+            ])
+            ->assertOk()
+            ->assertSee('alert-success')
+            ->assertSee('Blog published!')
+            ->getContent();
+        $this->assertSame(1, substr_count($showHtml, 'Blog published!'));
+
+        $blog = Blog::where('title', 'Exact Search Title')->firstOrFail();
+
+        // Title-only ?q= search
+        $this->get('/blogs?q=exact search')
+            ->assertOk()
+            ->assertSee('Exact Search Title')
+            ->assertSee('Reset')
+            ->assertDontSee('Clear Filters');
+
+        $this->get('/blogs?q=HiddenDescriptionToken')
+            ->assertOk()
+            ->assertDontSee('Exact Search Title');
+
+        $this->get('/blogs?q=HiddenBodyToken')
+            ->assertOk()
+            ->assertDontSee('Exact Search Title');
+
+        // Delete blog -> inline alert-success on /blogs; force delete -> inline alert-success on /trash
+        $blogsTrashRedirect = $this->followingRedirects()
+            ->delete("/blogs/{$blog->idblogs}")
+            ->assertOk()
+            ->assertSee('alert-success')
+            ->assertSee('Blog moved to Trash')
+            ->getContent();
+        $this->assertSame(1, substr_count($blogsTrashRedirect, 'Blog moved to Trash'));
+
+        $trashRestoreRedirect = $this->followingRedirects()
+            ->patch("/trash/blogs/{$blog->idblogs}/restore")
+            ->assertOk()
+            ->assertSee('alert-success')
+            ->assertSee('Blog restored')
+            ->getContent();
+        $this->assertSame(1, substr_count($trashRestoreRedirect, 'Blog restored'));
+
+        $this->delete("/blogs/{$blog->idblogs}")->assertRedirect('/blogs');
+        $trashDeleteRedirect = $this->followingRedirects()
+            ->delete("/trash/blogs/{$blog->idblogs}")
+            ->assertOk()
+            ->assertSee('alert-success')
+            ->assertSee('Blog permanently deleted')
+            ->getContent();
+        $this->assertSame(1, substr_count($trashDeleteRedirect, 'Blog permanently deleted'));
+
+        // Trash navigation link on welcome (/) and 404 page
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('/trash');
+
+        $this->get('/nonexistent-srs-page-check')
+            ->assertNotFound()
+            ->assertSee('/trash');
     }
 }
