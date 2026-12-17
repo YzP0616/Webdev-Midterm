@@ -10,7 +10,7 @@
     <div class="max-w-lg w-full bg-white rounded-lg shadow-lg p-8 text-center">
         
         <img 
-            src="{{ asset('fallbackimg.png') }}" 
+            src="{{ asset('Fallbackimg.png') }}"
             alt="Page not found illustration" 
             class="w-100 h-100 mx-auto mb-6 object-contain"
         >

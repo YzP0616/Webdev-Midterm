@@ -30,7 +30,7 @@
                             <input type="text" name="name" id="name"
                                 class="form-control @error('name') is-invalid @enderror"
                                 value="{{ old('name') }}"
-                                maxlength="45"
+                                maxlength="255"
                                 placeholder="Enter author name" required>
                             @error('name')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -42,7 +42,7 @@
                             <input type="email" name="email" id="email"
                                 class="form-control @error('email') is-invalid @enderror"
                                 value="{{ old('email') }}"
-                                maxlength="45"
+                                maxlength="255"
                                 placeholder="Enter email address" required>
                             <div id="emailHelp" class="form-text">
                                 We'll never share your email with anyone else.

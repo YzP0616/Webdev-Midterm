@@ -13,5 +13,6 @@
     @yield('blogcontent')
 </div>
 
+<x-delete-modal />
 </body>
 </html>

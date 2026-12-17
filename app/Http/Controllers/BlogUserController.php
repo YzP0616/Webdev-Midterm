@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\BlogUser;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 class BlogUserController extends Controller
 {
@@ -15,67 +15,14 @@ class BlogUserController extends Controller
     // Add a new author
     public function addBlogUser(Request $request)
     {
-        $request->validate([
-            'name' => 'required|string|max:45',
-            'email' => 'required|email|max:45',
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|max:255|unique:blogusers,email',
         ]);
 
-        DB::table('blogusers')->insert([
-            'name' => $request->input('name'),
-            'email' => $request->input('email'),
-        ]);
+        BlogUser::create($validated);
 
-        return redirect()->route('bloguser.list')
-            ->with('success', 'Author registered successfully!');
+        return redirect()->route('user.list')
+            ->with('success', 'User saved');
     }
-
-    // Display the create blog form
-    public function createBlog()
-    {
-        $blogusers = DB::table('blogusers')->orderBy('name')->get();
-
-        return view('user.createblog', [
-            'blogusers' => $blogusers,
-        ]);
-    }
-
-    // Save a new blog
-    public function storeBlog(Request $request)
-    {
-        $request->validate([
-            'author_id' => 'required|integer|exists:blogusers,blogusers_id',
-            'title' => 'required|string|max:255',
-            'description' => 'required|string|max:255',
-            'body' => 'required|string',
-        ]);
-
-        DB::table('blogs')->insert([
-            'author_id' => $request->input('author_id'),
-            'title' => $request->input('title'),
-            'description' => $request->input('description'),
-            'body' => $request->input('body'),
-            'created_at' => now(),
-            'updated_at' => now(),
-        ]);
-
-        return redirect()->route('bloguser.list')
-            ->with('success', 'Blog published successfully!');
-    }
-
-    // Display all blogs
-    public function getAllBlogs()
-    {
-        $blogs = DB::table('blogs')
-            ->join('blogusers', 'blogs.author_id', '=', 'blogusers.blogusers_id')
-            ->select(
-                'blogs.*',
-                'blogusers.name as author'
-            )
-            ->orderByDesc('blogs.created_at')
-            ->orderByDesc('blogs.idblogs')
-            ->get();
-
-        return view('user.myblog', ['blogs' => $blogs]);
-    }
-
 }

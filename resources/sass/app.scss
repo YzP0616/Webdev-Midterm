@@ -9,3 +9,10 @@
 
 // Bootstrap-icons
 @import 'bootstrap-icons/font/bootstrap-icons.css';
+
+// Ensure native select indicator is suppressed across all WebKit/Gecko/Blink browsers
+.form-select {
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
