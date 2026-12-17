@@ -12,23 +12,103 @@ window.axios = axios;
 window.axios.defaults.headers.common['X-Requested-With'] = 'XMLHttpRequest';
 
 /**
- * Echo exposes an expressive API for subscribing to channels and listening
- * for events that are broadcast by Laravel. Echo and event broadcasting
- * allows your team to easily build robust real-time web applications.
+ * Bootstrap 5.3 Color Mode Toggler
+ * Supports: light, dark, and auto (System) using data-bs-theme + localStorage.
  */
+(() => {
+    'use strict';
 
-// import Echo from 'laravel-echo';
+    const STORAGE_KEY = 'theme';
+    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
 
-// import Pusher from 'pusher-js';
-// window.Pusher = Pusher;
+    const getStoredTheme = () => localStorage.getItem(STORAGE_KEY);
+    const setStoredTheme = (theme) => localStorage.setItem(STORAGE_KEY, theme);
 
-// window.Echo = new Echo({
-//     broadcaster: 'pusher',
-//     key: import.meta.env.VITE_PUSHER_APP_KEY,
-//     cluster: import.meta.env.VITE_PUSHER_APP_CLUSTER ?? 'mt1',
-//     wsHost: import.meta.env.VITE_PUSHER_HOST ?? `ws-${import.meta.env.VITE_PUSHER_APP_CLUSTER}.pusher.com`,
-//     wsPort: import.meta.env.VITE_PUSHER_PORT ?? 80,
-//     wssPort: import.meta.env.VITE_PUSHER_PORT ?? 443,
-//     forceTLS: (import.meta.env.VITE_PUSHER_SCHEME ?? 'https') === 'https',
-//     enabledTransports: ['ws', 'wss'],
-// });
+    const getPreferredTheme = () => {
+        const storedTheme = getStoredTheme();
+        if (storedTheme === 'light' || storedTheme === 'dark' || storedTheme === 'auto') {
+            return storedTheme;
+        }
+        return 'auto';
+    };
+
+    const resolveTheme = (theme) => {
+        if (theme === 'auto') {
+            return mediaQuery.matches ? 'dark' : 'light';
+        }
+        return theme;
+    };
+
+    const setTheme = (theme) => {
+        document.documentElement.setAttribute('data-bs-theme', resolveTheme(theme));
+    };
+
+    const ICON_CLASSES = {
+        light: 'bi-sun-fill',
+        dark: 'bi-moon-stars-fill',
+        auto: 'bi-circle-half',
+    };
+
+    const LABELS = {
+        light: 'Light',
+        dark: 'Dark',
+        auto: 'System',
+    };
+
+    const showActiveTheme = (theme, focus = false) => {
+        document.querySelectorAll('.theme-switcher').forEach((switcher) => {
+            const button = switcher.querySelector('.theme-switcher-btn');
+            const activeIcon = switcher.querySelector('.theme-icon-active');
+            const activeLabel = switcher.querySelector('.theme-label-active');
+
+            if (activeIcon) {
+                activeIcon.className = `bi ${ICON_CLASSES[theme] || ICON_CLASSES.auto} theme-icon-active`;
+            }
+
+            if (activeLabel) {
+                activeLabel.textContent = LABELS[theme] || LABELS.auto;
+            }
+
+            switcher.querySelectorAll('[data-bs-theme-value]').forEach((item) => {
+                const isSelected = item.getAttribute('data-bs-theme-value') === theme;
+                item.classList.toggle('active', isSelected);
+                item.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+
+                const checkIcon = item.querySelector('.theme-check-icon');
+                if (checkIcon) {
+                    checkIcon.classList.toggle('invisible', !isSelected);
+                }
+            });
+
+            if (button) {
+                button.setAttribute('aria-label', `Toggle theme (${LABELS[theme] || LABELS.auto})`);
+                if (focus) {
+                    button.focus();
+                }
+            }
+        });
+    };
+
+    setTheme(getPreferredTheme());
+
+    mediaQuery.addEventListener('change', () => {
+        const storedTheme = getStoredTheme();
+        if (!storedTheme || storedTheme === 'auto') {
+            setTheme('auto');
+            showActiveTheme(getPreferredTheme());
+        }
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+        showActiveTheme(getPreferredTheme());
+
+        document.querySelectorAll('[data-bs-theme-value]').forEach((toggle) => {
+            toggle.addEventListener('click', () => {
+                const theme = toggle.getAttribute('data-bs-theme-value');
+                setStoredTheme(theme);
+                setTheme(theme);
+                showActiveTheme(theme, true);
+            });
+        });
+    });
+})();

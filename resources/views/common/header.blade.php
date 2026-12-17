@@ -1,4 +1,4 @@
-<nav class="navbar navbar-expand-sm navbar-light bg-light border-bottom">
+<nav class="navbar navbar-expand-sm bg-body-tertiary border-bottom">
     <div class="container-fluid">
         <a class="navbar-brand fw-semibold" href="{{ route('blogs.index') }}">
             MyBlog
@@ -14,7 +14,7 @@
         </button>
 
         <div class="collapse navbar-collapse" id="mainNavbarNav">
-            <ul class="navbar-nav ms-auto">
+            <ul class="navbar-nav ms-auto align-items-sm-center">
                 <li class="nav-item">
                     <a class="nav-link {{ request()->routeIs('user.list', 'users.*', 'blogusers') ? 'active fw-semibold' : '' }}" href="{{ route('user.list') }}">
                         Users
@@ -34,6 +34,40 @@
                     <a class="nav-link {{ request()->routeIs('trash.*') ? 'active fw-semibold' : '' }}" href="{{ route('trash.index') }}">
                         Trash
                     </a>
+                </li>
+                <li class="nav-item dropdown theme-switcher ms-sm-2">
+                    <button
+                        class="btn btn-link nav-link dropdown-toggle d-flex align-items-center gap-1 theme-switcher-btn"
+                        type="button"
+                        data-bs-toggle="dropdown"
+                        aria-expanded="false"
+                        aria-label="Toggle theme (System)">
+                        <i class="bi bi-circle-half theme-icon-active"></i>
+                        <span class="theme-label-active d-sm-none">System</span>
+                    </button>
+                    <ul class="dropdown-menu dropdown-menu-end">
+                        <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="light" aria-pressed="false">
+                                <i class="bi bi-sun-fill"></i>
+                                <span>Light</span>
+                                <i class="bi bi-check2 ms-auto theme-check-icon invisible"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="dark" aria-pressed="false">
+                                <i class="bi bi-moon-stars-fill"></i>
+                                <span>Dark</span>
+                                <i class="bi bi-check2 ms-auto theme-check-icon invisible"></i>
+                            </button>
+                        </li>
+                        <li>
+                            <button type="button" class="dropdown-item d-flex align-items-center gap-2" data-bs-theme-value="auto" aria-pressed="false">
+                                <i class="bi bi-circle-half"></i>
+                                <span>System</span>
+                                <i class="bi bi-check2 ms-auto theme-check-icon invisible"></i>
+                            </button>
+                        </li>
+                    </ul>
                 </li>
             </ul>
         </div>

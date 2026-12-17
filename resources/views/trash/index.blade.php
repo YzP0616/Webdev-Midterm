@@ -14,7 +14,7 @@
 @endif
 
 <div class="card shadow-sm mb-4">
-    <div class="card-header bg-white fw-semibold">Users</div>
+    <div class="card-header bg-body-tertiary fw-semibold">Users</div>
     <ul class="list-group list-group-flush">
         @forelse ($deletedUsers as $user)
             <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">
@@ -53,7 +53,7 @@
 </div>
 
 <div class="card shadow-sm">
-    <div class="card-header bg-white fw-semibold">Blogs</div>
+    <div class="card-header bg-body-tertiary fw-semibold">Blogs</div>
     <ul class="list-group list-group-flush">
         @forelse ($deletedBlogs as $blog)
             <li class="list-group-item d-flex justify-content-between align-items-center flex-wrap gap-2">

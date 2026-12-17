@@ -4,7 +4,7 @@
 // Variables
 @import 'variables';
 
-// Bootstrap
+// Bootstrap (includes Bootstrap 5.3 color modes)
 @import 'bootstrap/scss/bootstrap';
 
 // Bootstrap-icons
@@ -15,4 +15,59 @@
     -webkit-appearance: none;
     -moz-appearance: none;
     appearance: none;
+}
+
+// Bootstrap 5.3 dark mode adjustments using native CSS variables
+[data-bs-theme="dark"] {
+    body {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+    }
+
+    .btn-dark {
+        --bs-btn-color: #{$gray-900};
+        --bs-btn-bg: #{$gray-200};
+        --bs-btn-border-color: #{$gray-200};
+        --bs-btn-hover-color: #{$gray-900};
+        --bs-btn-hover-bg: #{$white};
+        --bs-btn-hover-border-color: #{$white};
+        --bs-btn-active-color: #{$gray-900};
+        --bs-btn-active-bg: #{$gray-100};
+        --bs-btn-active-border-color: #{$gray-100};
+    }
+
+    .btn-outline-secondary {
+        --bs-btn-color: #{$gray-300};
+        --bs-btn-border-color: #{$gray-600};
+        --bs-btn-hover-color: #{$white};
+        --bs-btn-hover-bg: #{$gray-700};
+        --bs-btn-hover-border-color: #{$gray-500};
+        --bs-btn-active-color: #{$white};
+        --bs-btn-active-bg: #{$gray-600};
+        --bs-btn-active-border-color: #{$gray-500};
+    }
+
+    trix-editor {
+        background-color: var(--bs-body-bg);
+        color: var(--bs-body-color);
+        border-color: var(--bs-border-color);
+    }
+
+    trix-toolbar .trix-button-group {
+        border-color: var(--bs-border-color);
+        background-color: var(--bs-tertiary-bg);
+    }
+
+    trix-toolbar .trix-button {
+        color: var(--bs-body-color);
+        border-bottom-color: var(--bs-border-color);
+    }
+
+    trix-toolbar .trix-button::before {
+        filter: invert(1) brightness(1.8);
+    }
+
+    trix-toolbar .trix-button.trix-active {
+        background-color: var(--bs-secondary-bg);
+    }
 }

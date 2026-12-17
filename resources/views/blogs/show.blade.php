@@ -34,8 +34,8 @@
             </div>
         </div>
 
-        <div class="d-flex flex-wrap align-items-center gap-2 text-muted small mb-4">
-            <span class="fw-semibold text-dark">{{ $blog->author?->name ?? 'Unknown' }}</span>
+        <div class="d-flex flex-wrap align-items-center gap-2 text-body-secondary small mb-4">
+            <span class="fw-semibold text-body">{{ $blog->author?->name ?? 'Unknown' }}</span>
 
             @if ($blog->category)
                 <span class="badge text-bg-secondary">{{ $blog->category->name }}</span>
@@ -43,7 +43,7 @@
 
             @foreach ($blog->tags as $tag)
                 <a href="{{ route('blogs.index', ['tag' => $tag->id]) }}"
-                    class="badge rounded-pill text-bg-light border text-decoration-none text-dark">
+                    class="badge rounded-pill bg-body-secondary text-body border text-decoration-none">
                     #{{ $tag->name }}
                 </a>
             @endforeach

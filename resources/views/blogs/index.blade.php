@@ -60,16 +60,16 @@
                         <span class="badge text-bg-secondary">{{ $blog->category->name }}</span>
                     @endif
                     <h5 class="card-title mt-2">
-                        <a href="{{ route('blogs.show', $blog->idblogs) }}" class="text-decoration-none text-dark">
+                        <a href="{{ route('blogs.show', $blog->idblogs) }}" class="text-decoration-none link-body-emphasis">
                             {{ $blog->title }}
                         </a>
                     </h5>
-                    <p class="card-text text-muted small">
+                    <p class="card-text text-body-secondary small">
                         {{ \Illuminate\Support\Str::limit($blog->description, 90) }}
                     </p>
                 </div>
-                <div class="card-footer bg-white d-flex justify-content-between align-items-center small">
-                    <span class="text-muted">
+                <div class="card-footer bg-body-tertiary d-flex justify-content-between align-items-center small">
+                    <span class="text-body-secondary">
                         {{ $blog->author?->name ?? 'Unknown' }}
                         @if ($blog->created_at)
                             · {{ $blog->created_at->format('M j') }}
@@ -95,7 +95,7 @@
         </div>
     @empty
         <div class="col-12">
-            <div class="alert alert-light border text-center text-muted py-4">
+            <div class="alert bg-body-tertiary border text-center text-body-secondary py-4">
                 No blogs found.
             </div>
         </div>
