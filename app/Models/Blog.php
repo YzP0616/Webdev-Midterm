@@ -10,7 +10,7 @@ class Blog extends Model
     use SoftDeletes;
 
     protected $primaryKey = 'idblogs';
-    protected $fillable = ['author_id', 'category_id', 'title', 'desccription','body'];
+    protected $fillable = ['author_id', 'category_id', 'title', 'description','body'];
 
     public function author()    {return $this->belongsTo(User::class, 'author_id'); }
     public function category()    {return $this->belongsTo(Category::class); }

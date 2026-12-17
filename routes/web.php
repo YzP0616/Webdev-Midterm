@@ -49,13 +49,19 @@ Route::post('/blogusers', [BlogUserController::class, 'addBlogUser'])->name('blo
 //Route::get('/blogs/create', [BlogUserController::class, 'createBlog'])->name('blogs.create');
 //Route::post('/blogs', [BlogUserController::class, 'storeBlog'])->name('blogs.store');
 
-Route::get('/myblog', [BlogUserController::class, 'getAllBlogs'])->name('bloguser.list');
+//Route::get('/myblog', [BlogUserController::class, 'getAllBlogs'])->name('bloguser.list');
 
 
 Route::get('/blogs', [BlogController::class, 'index'])->name('blogs.index');
 Route::get('/blogs/create', [BlogController::class, 'create'])->name('blogs.create');
 
 Route::post('/blogs', [BlogController::class, 'store'])->name('blogs.store');
+
+Route::get('/myblog', [BlogController::class, 'index'])->name('bloguser.list');
+
+Route::get('/blogs/{id}/edit', [BlogController::class, 'edit'])->name('blogs.edit');
+Route::post('/blogs/{id}/update', [BlogController::class, 'update'])->name('blogs.update');
+Route::post('/blogs/{id}/delete', [BlogController::class, 'destroy'])->name('blogs.delete');
 
 Route::fallback([CreateController::class, 'fallback']);
 
